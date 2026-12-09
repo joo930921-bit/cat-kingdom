@@ -957,8 +957,7 @@ if (!session && page === 'login') {
           return (
             <div className="notice-item" key={event.id}>
               <strong>{event.title}</strong>
-              <span>{event.content}</span>
-
+              <span style={{ whiteSpace: 'pre-wrap' }}>{event.content}</span>
               <div className="event-date">
                 <small>
                   🎀 {event.date} ~ {endDate}
