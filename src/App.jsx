@@ -60,22 +60,8 @@ useEffect(() => {
 
   loadMembers()
 }, [])
-  const [events, setEvents] = useState(() => {
-    try {
-      const saved = localStorage.getItem('catKingdomEvents')
-      return saved ? JSON.parse(saved) : []
-    } catch {
-      return []
-    }
-  })
-  const [unionNotices, setUnionNotices] = useState(() => {
-  try {
-    const saved = localStorage.getItem('catKingdomNotices')
-    return saved ? JSON.parse(saved) : []
-  } catch {
-    return []
-  }
-})
+  const [events, setEvents] = useState([])
+  const [unionNotices, setUnionNotices] = useState([])
 const [form, setForm] = useState(emptyForm)
 const [eventForm, setEventForm] = useState({
   title: '',
@@ -120,11 +106,51 @@ useEffect(() => {
   localStorage.setItem('catKingdomMembers', JSON.stringify(members))
 }, [members])
 useEffect(() => {
-  localStorage.setItem('catKingdomEvents', JSON.stringify(events))
-}, [events])
-useEffect(() => {
-  localStorage.setItem('catKingdomNotices', JSON.stringify(unionNotices))
-}, [unionNotices])
+  async function loadNoticesAndEvents() {
+    const { data: noticeData, error: noticeError } = await supabase
+      .from('notices')
+      .select('*')
+      .order('created_at', { ascending: true })
+
+    if (noticeError) {
+      console.error('공지 불러오기 실패:', noticeError)
+    } else {
+      setUnionNotices(
+        noticeData.map(notice => ({
+          id: notice.id,
+          union: notice.category,
+          title: notice.title,
+          content: notice.content,
+          date: notice.created_at
+            ? new Date(notice.created_at).toLocaleDateString('ko-KR')
+            : '',
+        }))
+      )
+    }
+
+    const { data: eventData, error: eventError } = await supabase
+      .from('events')
+      .select('*')
+      .order('created_at', { ascending: true })
+
+    if (eventError) {
+      console.error('이벤트 불러오기 실패:', eventError)
+    } else {
+      setEvents(
+        eventData.map(event => ({
+          id: event.id,
+          title: event.title,
+          content: event.content,
+          category: event.category,
+          date: event.date,
+        }))
+      )
+    }
+  }
+
+  loadNoticesAndEvents()
+}, [])
+
   const [searchText, setSearchText] = useState('')
   const [unionSearchText, setUnionSearchText] = useState('')
   const [unionSortType, setUnionSortType] = useState('nickname')
@@ -335,7 +361,7 @@ console.log('권한 확인 오류:', adminError)
     setForm(emptyForm)
   setEditingId(null)
 }
-function addUnionNotice(e) {
+async function addUnionNotice(e) {
   e.preventDefault()
 
   if (!noticeForm.title.trim()) {
@@ -348,26 +374,54 @@ function addUnionNotice(e) {
     return
   }
 
+  let result
+
+  const noticeData = {
+    title: noticeForm.title,
+    content: noticeForm.content,
+    category: noticeForm.union,
+  }
+
+  if (editingNoticeId) {
+    result = await supabase
+      .from('notices')
+      .update(noticeData)
+      .eq('id', editingNoticeId)
+      .select()
+      .single()
+  } else {
+    result = await supabase
+      .from('notices')
+      .insert([noticeData])
+      .select()
+      .single()
+  }
+
+  if (result.error) {
+    console.error('공지 저장 실패:', result.error)
+    alert('공지 저장에 실패했어!')
+    return
+  }
+
+  const savedNotice = {
+    id: result.data.id,
+    union: result.data.category,
+    title: result.data.title,
+    content: result.data.content,
+    date: result.data.created_at
+      ? new Date(result.data.created_at).toLocaleDateString('ko-KR')
+      : new Date().toLocaleDateString('ko-KR'),
+  }
+
   if (editingNoticeId) {
     setUnionNotices(prev =>
       prev.map(notice =>
-        notice.id === editingNoticeId
-          ? { ...notice, ...noticeForm }
-          : notice
+        notice.id === editingNoticeId ? savedNotice : notice
       )
     )
     alert('공지사항이 수정됐어!')
   } else {
-    setUnionNotices(prev => [
-      ...prev,
-      {
-        id: Date.now(),
-        union: noticeForm.union,
-        title: noticeForm.title,
-        content: noticeForm.content,
-        date: new Date().toLocaleDateString('ko-KR'),
-      }
-    ])
+    setUnionNotices(prev => [...prev, savedNotice])
     alert('공지사항이 등록됐어!')
   }
 
@@ -390,7 +444,7 @@ function getDDay(date) {
   if (diff > 0) return `D-${diff}`
   return `D+${Math.abs(diff)}`
 }
-function addEvent(e) {
+async function addEvent(e) {
   e.preventDefault()
 
   if (!eventForm.title.trim()) {
@@ -403,32 +457,62 @@ function addEvent(e) {
     return
   }
 
+  const eventData = {
+    title: eventForm.title,
+    content: eventForm.content,
+    category: eventForm.category,
+    date: eventForm.date,
+  }
+
+  let result
+
+  if (editingEventId) {
+    result = await supabase
+      .from('events')
+      .update(eventData)
+      .eq('id', editingEventId)
+      .select()
+      .single()
+  } else {
+    result = await supabase
+      .from('events')
+      .insert([eventData])
+      .select()
+      .single()
+  }
+
+  if (result.error) {
+    console.error('이벤트 저장 실패:', result.error)
+    alert('이벤트 저장에 실패했어!')
+    return
+  }
+
+  const savedEvent = {
+    id: result.data.id,
+    title: result.data.title,
+    content: result.data.content,
+    category: result.data.category,
+    date: result.data.date,
+  }
+
   if (editingEventId) {
     setEvents(prev =>
       prev.map(event =>
-        event.id === editingEventId
-          ? { ...eventForm, id: editingEventId }
-          : event
+        event.id === editingEventId ? savedEvent : event
       )
     )
     alert('이벤트가 수정됐어!')
   } else {
-    setEvents(prev => [
-      ...prev,
-      {
-        ...eventForm,
-        id: Date.now(),
-      }
-    ])
+    setEvents(prev => [...prev, savedEvent])
     alert('이벤트가 등록됐어!')
   }
 
   setEventForm({
-  title: '',
-  date: '',
-  category: '기타',
-  content: '',
-})
+    title: '',
+    date: '',
+    category: '기타',
+    content: '',
+  })
 
   setEditingEventId(null)
 }
@@ -439,24 +523,22 @@ function addEvent(e) {
     }
   }
 
-  function deleteEvent(id) {
-  if (window.confirm('이 이벤트를 삭제할까?')) {
-    setEvents(prev => prev.filter(event => event.id !== id))
+  async function deleteEvent(id) {
+  if (!window.confirm('이 이벤트를 삭제할까?')) return
+
+  const { error } = await supabase
+    .from('events')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    console.error('이벤트 삭제 실패:', error)
+    alert('이벤트 삭제에 실패했어!')
+    return
   }
-}
-function editMember(member) {
-  setForm({
-    nickname: member.nickname,
-    union: member.union,
-    synchro: member.synchro,
-    level: member.level || '',
-    power: member.power,
-    joined: member.joined,
-    role: member.role,
-    memo: member.memo,
-  })
-  setEditingId(member.id)
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+
+  setEvents(prev => prev.filter(event => event.id !== id))
+  alert('이벤트가 삭제됐어!')
 }
 function editEvent(event) {
   setEventForm({
@@ -1435,13 +1517,26 @@ if (!session && page === 'login') {
               <button
                 type="button"
                 className="delete-button"
-                onClick={() => {
-                  if (window.confirm('이 공지를 삭제할까?')) {
-                    setUnionNotices(prev =>
-                      prev.filter(item => item.id !== notice.id)
-                    )
-                  }
-                }}
+                onClick={async () => {
+  if (!window.confirm('이 공지를 삭제할까?')) return
+
+  const { error } = await supabase
+    .from('notices')
+    .delete()
+    .eq('id', notice.id)
+
+  if (error) {
+    console.error('공지 삭제 실패:', error)
+    alert('공지 삭제에 실패했어!')
+    return
+  }
+
+  setUnionNotices(prev =>
+    prev.filter(item => item.id !== notice.id)
+  )
+
+  alert('공지가 삭제됐어!')
+}}
               >
                 삭제
               </button>
