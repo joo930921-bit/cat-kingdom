@@ -831,13 +831,36 @@ if (!session && page === 'login') {
   style={{ cursor: 'pointer' }}
 >
       <span>📅</span>
-      <p>다가오는 이벤트</p>
+<p>진행중인 이벤트</p>
+
+{(() => {
+  const today = new Date().toISOString().slice(0, 10)
+
+  const ongoingEvents = events
+    .filter(event =>
+      event.date <= today &&
+      (event.end_date || event.date) >= today
+    )
+    .sort((a, b) =>
+      (a.end_date || a.date).localeCompare(b.end_date || b.date)
+    )
+
+  const currentEvent = ongoingEvents[0]
+
+  return currentEvent ? (
+    <>
       <strong>
-        {events.filter(event =>
-          event.date >= new Date().toISOString().slice(0, 10)
-        ).length}
-        <small> 개</small>
+        {getDDay(currentEvent.end_date || currentEvent.date)}
       </strong>
+      <p>{currentEvent.title}</p>
+    </>
+  ) : (
+    <>
+      <strong>-</strong>
+      <p>진행중인 이벤트 없음</p>
+    </>
+  )
+})()}
     </div>
 
     <div
