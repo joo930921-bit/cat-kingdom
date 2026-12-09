@@ -191,7 +191,8 @@ useEffect(() => {
 const [filterUnion, setFilterUnion] = useState('전체')
 const [sortType, setSortType] = useState('nickname')
 const [welcomeImage, setWelcomeImage] = useState(
-  () => localStorage.getItem('welcomeImage') || ''
+  () => localStorage.getItem('welcomeImage') ||
+  'https://gkoowrvhuylxvrgruvyp.supabase.co/storage/v1/object/public/welcome-images/1796782705060-tlWV6GodG7HoXqeT9CFMKWI6S-pD54i8JbVWYA3RUUcbRyQUNypvinj1Y6JFZDr13jESlE2ImQs2F5FymQRAoBSTFMf6KiOYMP_8uLHh2uxm0xlGNSSBQRzWK_uLQa4bklhFDrgkZ_zSdI9FNEWpD8A11Oo89s32Dy0zWmMBqQSY5O8t9LQWKRLL8x5ns4m3.jpg'
 )
 const [welcomeImagePosition, setWelcomeImagePosition] = useState({
   x: 50,
