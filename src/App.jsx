@@ -809,7 +809,7 @@ if (!session && page === 'login') {
     />
   </label>
 </div>
-              <div className="welcome-decoration">✦</div>
+              <div className="welcome-decoration"></div>
             </section>
 
             <section className="section">
@@ -855,76 +855,7 @@ if (!session && page === 'login') {
   </div>
 
   <div className="stats">
-    <div
-  className="stat-card"
-  onClick={() => setPage('events')}
-  style={{ cursor: 'pointer' }}
->
-      <span>📅</span>
-<p>진행중인 이벤트</p>
-
-{(() => {
-  const today = new Date().toISOString().slice(0, 10)
-
-  const ongoingEvents = events
-    .filter(event =>
-      event.date <= today &&
-      (event.end_date || event.date) >= today
-    )
-    .sort((a, b) =>
-      (a.end_date || a.date).localeCompare(b.end_date || b.date)
-    )
-
-  const currentEvent = ongoingEvents[0]
-
-  return currentEvent ? (
-    <>
-      <strong>
-        {getDDay(currentEvent.end_date || currentEvent.date)}
-      </strong>
-      <p>{currentEvent.title}</p>
-    </>
-  ) : (
-    <>
-      <strong>-</strong>
-      <p>진행중인 이벤트 없음</p>
-    </>
-  )
-})()}
-    </div>
-
-    <div
-  className="stat-card"
-  onClick={() => setPage('events')}
-  style={{ cursor: 'pointer' }}
->
-      <span>⏳</span>
-      <p>가장 가까운 이벤트</p>
-      <strong>
-        {events.filter(event =>
-          event.date >= new Date().toISOString().slice(0, 10)
-        ).length > 0
-          ? getDDay(
-              [...events]
-                .filter(event =>
-                  event.date >= new Date().toISOString().slice(0, 10)
-                )
-                .sort((a, b) => a.date.localeCompare(b.date))[0].date
-            )
-          : '-'}
-         </strong>
-      <p>
-        {events.filter(event =>
-          event.date >= new Date().toISOString().slice(0, 10)
-        ).length > 0
-          ? [...events]
-              .filter(event =>
-                event.date >= new Date().toISOString().slice(0, 10)
-              )
-              .sort((a, b) => a.date.localeCompare(b.date))[0].title
-          : '예정된 이벤트 없음'}
-      </p>
-    </div>
+    
   </div>
 </section>
 
@@ -960,42 +891,87 @@ if (!session && page === 'login') {
               </div>
 
              <div
+
+
   className="panel"
   onClick={() => setPage('events')}
   style={{ cursor: 'pointer' }}
 >
-                <div className="panel-heading">
-                  <h3>🎀 다가오는 이벤트</h3>
-                  <span>EVENT</span>
-                </div>
-                {events.length === 0 ? (
-  <div className="empty-state">
-    <span>🎀</span>
-    <p>예정된 이벤트가 없습니다.</p>
+  <div className="panel-heading">
+    <h3>🎀 이벤트</h3>
+    <span>EVENT</span>
   </div>
-) : (
-  <div className="notice-list">
-    {events
-      .filter(event => event.date >= new Date().toISOString().slice(0, 10))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((event, index) => (
-        <div className={`notice-item ${index === 0 ? 'next-event' : ''}`} key={event.id}>
-  {index === 0 && (
-  <strong style={{color: '#8b6b3e', fontSize: '12px'}}>
-    ✨ NEXT EVENT
-  </strong>
-)}
-  <strong>{event.title}</strong>
-          <span>{event.content}</span>
-          <div className="event-date">
-  <small>🎀 {event.date} ~ {event.end_date || event.date}</small>
-  <span className="dday-badge">{getDDay(event.date)}</span>
-</div>
-        </div>
-      ))}
-  </div>
-)}
+
+  {events.length === 0 ? (
+    <div className="empty-state">
+      <span>🎀</span>
+      <p>등록된 이벤트가 없습니다.</p>
+    </div>
+  ) : (
+    <div className="notice-list">
+      {(() => {
+        const now = new Date()
+        const today =
+          now.getFullYear() + '-' +
+          String(now.getMonth() + 1).padStart(2, '0') + '-' +
+          String(now.getDate()).padStart(2, '0')
+
+        const sortedEvents = [...events].sort((a, b) => {
+          const aEnd = a.end_date || a.date
+          const bEnd = b.end_date || b.date
+
+          const aStatus =
+            a.date <= today && aEnd >= today ? 0 :
+            a.date > today ? 1 : 2
+
+          const bStatus =
+            b.date <= today && bEnd >= today ? 0 :
+            b.date > today ? 1 : 2
+
+          if (aStatus !== bStatus) return aStatus - bStatus
+
+          if (aStatus === 0) return aEnd.localeCompare(bEnd)
+          if (aStatus === 1) return a.date.localeCompare(b.date)
+
+          return bEnd.localeCompare(aEnd)
+        })
+
+        return sortedEvents.map(event => {
+          const endDate = event.end_date || event.date
+
+          let status
+
+          if (event.date <= today && endDate >= today) {
+            status = '진행중'
+          } else if (event.date > today) {
+            const start = new Date(event.date + 'T00:00:00')
+            const current = new Date(today + 'T00:00:00')
+            const days = Math.round(
+              (start - current) / (1000 * 60 * 60 * 24)
+            )
+            status = `D-${days}`
+          } else {
+            status = '종료'
+          }
+
+          return (
+            <div className="notice-item" key={event.id}>
+              <strong>{event.title}</strong>
+              <span>{event.content}</span>
+
+              <div className="event-date">
+                <small>
+                  🎀 {event.date} ~ {endDate}
+                </small>
+                <span className="dday-badge">{status}</span>
               </div>
+            </div>
+          )
+        })
+      })()}
+    </div>
+  )}
+</div>
 
               <div className="panel full-panel">
                 <div className="panel-heading">
@@ -1602,7 +1578,7 @@ if (!session && page === 'login') {
               <div>
                 <strong>[{notice.union}] {notice.title}</strong>
                 <p>🎀 {notice.date}</p>
-                <p>{notice.content}</p>
+                <p style={{ whiteSpace: 'pre-wrap' }}>{notice.content}</p>
               </div>
 {isAdmin && (
   <>
