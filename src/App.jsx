@@ -16,6 +16,8 @@ const emptyForm = {
   memo: '',
 }
 
+
+
 function App() {
   const [session, setSession] = useState(null)
 const [isAdmin, setIsAdmin] = useState(false)
@@ -78,6 +80,22 @@ const [noticeForm, setNoticeForm] = useState({
 const [noticeFilter, setNoticeFilter] = useState('전체')
 const [editingNoticeId, setEditingNoticeId] = useState(null)
 const [editingId, setEditingId] = useState(null)
+
+
+function editMember(member) {
+  setForm({
+    nickname: member.nickname || '',
+    union: member.union || unions[0],
+    synchro: member.synchro || '',
+    level: member.level || '',
+    power: member.power || '',
+    joined: member.joined || '',
+    role: member.role || '일반 유니온원',
+    memo: member.memo || '',
+  })
+
+  setEditingId(member.id)
+}
 const [editingEventId, setEditingEventId] = useState(null)
 const [eventFilter, setEventFilter] = useState('전체')
 const [raidPublishDate, setRaidPublishDate] = useState(
@@ -1050,7 +1068,7 @@ if (!session && page === 'login') {
             <span className="eyebrow">KINGDOM MEMBERS</span>
             <h1>👑 유니온원 관리</h1>
             <p>고양이 왕국의 모든 유니온원을 관리하는 공간입니다.</p>
-
+{isAdmin && (
             <div className="panel member-form-panel">
              <h3>
   {editingId ? '✏️ 유니온원 정보 수정' : '➕ 신규 유니온원 등록'}
@@ -1147,6 +1165,7 @@ if (!session && page === 'login') {
 )}
               </form>
             </div>
+              )}
 
             <div className="panel member-list-panel">
               <div className="panel-heading">
@@ -1243,18 +1262,22 @@ if (!session && page === 'login') {
                         <p>{member.union} · {member.role}</p>
                         <small>싱크로 {member.synchro || '-'}</small>
                        </div>
-                      <button
-                        className="edit-button"
-                        onClick={() => editMember(member)}
-                      >
-                        수정
-                      </button>
-                      <button
-                        className="delete-button"
-                        onClick={() => deleteMember(member.id)}
-                      >
-                        삭제
-                      </button>
+                      {isAdmin && (
+  <>
+    <button
+      className="edit-button"
+      onClick={() => editMember(member)}
+    >
+      수정
+    </button>
+    <button
+      className="delete-button"
+      onClick={() => deleteMember(member.id)}
+    >
+      삭제
+    </button>
+  </>
+)}
                     </div>
                   ))}
                 </div>
