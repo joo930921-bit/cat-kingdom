@@ -238,10 +238,14 @@ const [welcomeImagePosition, setWelcomeImagePosition] = useState({
   e.preventDefault()
   setLoginError('')
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  })
+  const loginEmail = /^\d+$/.test(email.trim())
+  ? `${email.trim()}@catkingdom.local`
+  : email.trim()
+
+const { error } = await supabase.auth.signInWithPassword({
+  email: loginEmail,
+  password,
+})
 
   if (error) {
     setLoginError('이메일 또는 비밀번호를 확인해 줘!')
@@ -577,14 +581,14 @@ if (!session && page === 'login') {
         <h2 style={{ textAlign: 'center' }}>🐈 고양이 왕국</h2>
         <p style={{ textAlign: 'center' }}>운영진 및 유니온원 로그인</p>
 
-        <input
-          type="email"
-          placeholder="이메일 주소"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          required
-          style={{ width: '100%', padding: '12px', marginBottom: '12px', boxSizing: 'border-box' }}
-        />
+     <input
+  type="text"
+  placeholder="이메일 또는 숫자 아이디"
+  value={email}
+  onChange={e => setEmail(e.target.value)}
+  required
+  style={{ width: '100%', padding: '12px', marginBottom: '12px', boxSizing: 'border-box' }}
+/>
 
         <input
           type="password"
