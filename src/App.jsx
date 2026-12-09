@@ -555,11 +555,23 @@ async function addEvent(e) {
   setEditingEventId(null)
 }
 
-  function deleteMember(id) {
-    if (window.confirm('이 유니온원을 삭제할까?')) {
-      setMembers(prev => prev.filter(member => member.id !== id))
-    }
+async function deleteMember(id) {
+  if (!window.confirm('이 유니온원을 삭제할까?')) return
+
+  const { error } = await supabase
+    .from('members')
+    .delete()
+    .eq('id', id)
+
+  if (error) {
+    console.error(error)
+    alert('삭제 실패! 오류를 확인해 줘.')
+    return
   }
+
+  setMembers(prev => prev.filter(member => member.id !== id))
+  alert('유니온원이 삭제됐어!')
+}
 
   async function deleteEvent(id) {
   if (!window.confirm('이 이벤트를 삭제할까?')) return
