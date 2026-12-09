@@ -66,6 +66,7 @@ const [form, setForm] = useState(emptyForm)
 const [eventForm, setEventForm] = useState({
   title: '',
   date: '',
+  end_date: '',
   category: '기타',
   content: '',
 })
@@ -143,6 +144,7 @@ useEffect(() => {
           content: event.content,
           category: event.category,
           date: event.date,
+          end_date: event.end_date,
         }))
       )
     }
@@ -153,7 +155,7 @@ useEffect(() => {
 
   const [searchText, setSearchText] = useState('')
   const [unionSearchText, setUnionSearchText] = useState('')
-  const [unionSortType, setUnionSortType] = useState('nickname')
+  const [unionSortType, setUnionSortType] = useState('synchro')
   const [selectedMemberId, setSelectedMemberId] = useState(null)
   useEffect(() => {
   supabase.auth.getSession().then(({ data: { session } }) => {
@@ -448,6 +450,7 @@ function getDDay(date) {
   if (diff > 0) return `D-${diff}`
   return `D+${Math.abs(diff)}`
 }
+
 async function addEvent(e) {
   e.preventDefault()
 
@@ -457,7 +460,17 @@ async function addEvent(e) {
   }
 
   if (!eventForm.date) {
-    alert('이벤트 날짜를 선택해 줘!')
+    alert('이벤트 시작일을 선택해 줘!')
+    return
+  }
+
+  if (!eventForm.end_date) {
+    alert('이벤트 마감일을 선택해 줘!')
+    return
+  }
+
+  if (eventForm.end_date < eventForm.date) {
+    alert('마감일은 시작일보다 빠를 수 없어!')
     return
   }
 
@@ -466,6 +479,7 @@ async function addEvent(e) {
     content: eventForm.content,
     category: eventForm.category,
     date: eventForm.date,
+    end_date: eventForm.end_date,
   }
 
   let result
@@ -497,6 +511,7 @@ async function addEvent(e) {
     content: result.data.content,
     category: result.data.category,
     date: result.data.date,
+    end_date: result.data.end_date,
   }
 
   if (editingEventId) {
@@ -514,6 +529,7 @@ async function addEvent(e) {
   setEventForm({
     title: '',
     date: '',
+    end_date: '',
     category: '기타',
     content: '',
   })
@@ -548,6 +564,7 @@ function editEvent(event) {
   setEventForm({
     title: event.title,
     date: event.date,
+    end_date: event.end_date || '',
     category: event.category || '기타',
     content: event.content,
   })
@@ -808,7 +825,11 @@ if (!session && page === 'login') {
   </div>
 
   <div className="stats">
-    <div className="stat-card">
+    <div
+  className="stat-card"
+  onClick={() => setPage('events')}
+  style={{ cursor: 'pointer' }}
+>
       <span>📅</span>
       <p>다가오는 이벤트</p>
       <strong>
@@ -819,7 +840,11 @@ if (!session && page === 'login') {
       </strong>
     </div>
 
-    <div className="stat-card">
+    <div
+  className="stat-card"
+  onClick={() => setPage('events')}
+  style={{ cursor: 'pointer' }}
+>
       <span>⏳</span>
       <p>가장 가까운 이벤트</p>
       <strong>
@@ -851,7 +876,11 @@ if (!session && page === 'login') {
 </section>
 
             <section className="dashboard-grid">
-              <div className="panel">
+              <div
+  className="panel"
+  onClick={() => setPage('notices')}
+  style={{ cursor: 'pointer' }}
+>
                 <div className="panel-heading">
                   <h3>📢 왕국 공지사항</h3>
                   <span>NOTICE</span>
@@ -877,7 +906,11 @@ if (!session && page === 'login') {
 )}
               </div>
 
-              <div className="panel">
+             <div
+  className="panel"
+  onClick={() => setPage('events')}
+  style={{ cursor: 'pointer' }}
+>
                 <div className="panel-heading">
                   <h3>🎀 다가오는 이벤트</h3>
                   <span>EVENT</span>
@@ -902,7 +935,7 @@ if (!session && page === 'login') {
   <strong>{event.title}</strong>
           <span>{event.content}</span>
           <div className="event-date">
-  <small>🎀 {event.date}</small>
+  <small>🎀 {event.date} ~ {event.end_date || event.date}</small>
   <span className="dday-badge">{getDDay(event.date)}</span>
 </div>
         </div>
@@ -1274,6 +1307,8 @@ if (!session && page === 'login') {
     }
   />
 
+  <div>
+  <label>이벤트 시작일</label>
   <input
     type="date"
     value={eventForm.date}
@@ -1281,6 +1316,16 @@ if (!session && page === 'login') {
       setEventForm(prev => ({ ...prev, date: e.target.value }))
     }
   />
+
+  <label>이벤트 마감일</label>
+  <input
+    type="date"
+    value={eventForm.end_date}
+    onChange={(e) =>
+      setEventForm(prev => ({ ...prev, end_date: e.target.value }))
+    }
+  />
+</div>
   <select
   value={eventForm.category}
   onChange={(e) =>
@@ -1360,7 +1405,7 @@ if (!session && page === 'login') {
       <div className="member-row" key={event.id}>
         <div>
           <strong>{event.title}</strong>
-          <p>🎀 {event.date}</p>
+          <p>🎀 {event.date} ~ {event.end_date || event.date}</p>
           <p className={`event-category ${
   event.category === '유니온 레이드' ? 'category-union' :
   event.category === '솔로 레이드' ? 'category-solo' :
