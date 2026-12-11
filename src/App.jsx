@@ -26,6 +26,24 @@ const [email, setEmail] = useState('')
 const [password, setPassword] = useState('')
 const [loginError, setLoginError] = useState('')
   const [page, setPage] = useState('dashboard')
+  const todayKey = new Date().toLocaleDateString('sv-SE')
+
+const [fortuneDraw, setFortuneDraw] = useState(() => {
+  try {
+    const saved = localStorage.getItem(`catKingdomFortuneDraw-${todayKey}`)
+    return saved ? JSON.parse(saved) : null
+  } catch {
+    return null
+  }
+})
+const [fortuneModule, setFortuneModule] = useState(() => {
+  try {
+    const saved = localStorage.getItem(`catKingdomFortuneModule-${todayKey}`)
+    return saved ? JSON.parse(saved) : null
+  } catch {
+    return null
+  }
+})
   const [members, setMembers] = useState(() => {
   try {
     const saved = localStorage.getItem('catKingdomMembers')
@@ -95,6 +113,54 @@ function editMember(member) {
   })
 
   setEditingId(member.id)
+}
+function drawDailyFortune() {
+  if (fortuneDraw) return
+
+  const grades = [
+    { grade: 'SSR', message: '오늘은 SSR급 행운이 찾아오는 날!' },
+    { grade: 'SR', message: '작은 행운이 모여 큰 기쁨이 되는 날!' },
+    { grade: 'R', message: '오늘은 무리하지 말고 평온하게!' },
+    { grade: 'N', message: '오늘은 운보다 실력이 필요한 날!' },
+  ]
+
+  const random = Math.random()
+  const result =
+    random < 0.03 ? grades[0] :
+    random < 0.20 ? grades[1] :
+    random < 0.65 ? grades[2] :
+    grades[3]
+
+  localStorage.setItem(
+    `catKingdomFortuneDraw-${todayKey}`,
+    JSON.stringify(result)
+  )
+
+  setFortuneDraw(result)
+}
+function drawDailyModule() {
+  if (fortuneModule) return
+
+  const grades = [
+    { grade: 'SSR', message: '오늘은 원하는 모듈이 찾아올 초대박 운!' },
+    { grade: 'SR', message: '좋은 옵션이 기다리는 행운의 날!' },
+    { grade: 'R', message: '무난하지만 쓸 만한 모듈을 얻는 날!' },
+    { grade: 'N', message: '오늘은 강화보다 존버가 정답!' },
+  ]
+
+  const random = Math.random()
+  const result =
+    random < 0.03 ? grades[0] :
+    random < 0.20 ? grades[1] :
+    random < 0.65 ? grades[2] :
+    grades[3]
+
+  localStorage.setItem(
+    `catKingdomFortuneModule-${todayKey}`,
+    JSON.stringify(result)
+  )
+
+  setFortuneModule(result)
 }
 const [editingEventId, setEditingEventId] = useState(null)
 const [eventFilter, setEventFilter] = useState('전체')
@@ -741,10 +807,10 @@ if (!session && page === 'login') {
             </h2>
           </div>
 
-          <div className="profile">
-            <div className="profile-icon">🐾</div>
-            <span>방문자님</span>
-          </div>
+         <div className="profile" onClick={() => setPage('fortune')} style={{ cursor: 'pointer' }}>
+  <div className="profile-icon">🔮</div>
+  <span>오늘의 운세</span>
+</div>
         </header>
 
         {page === 'dashboard' && (
@@ -1049,7 +1115,141 @@ if (!session && page === 'login') {
             </section>
           </>
         )}
+           {page === 'fortune' && (
+          <section className="page-content">
+            <span className="eyebrow">KINGDOM FORTUNE</span>
+            <h1>🔮 오늘의 운세</h1>
+            <p>오늘 고양이 왕국에서 찾아온 행운을 확인해 보세요!</p>
 
+            <div className="dashboard-grid">
+              <div className="panel" style={{ textAlign: 'center' }}>
+                <img
+  src="/fortune-draw.png"
+  alt="오늘의 뽑기"
+  style={{
+    width: '100%',
+    height: '160px',
+    objectFit: 'contain',
+    marginBottom: '12px'
+  }}
+/>
+                <h2>오늘의 뽑기</h2>
+                <p>오늘 나에게 찾아올 행운은?</p>
+                <button
+                  className="gold-button"
+                  onClick={() => setPage('fortune-draw')}
+                >
+                  행운 뽑기 →
+                </button>
+              </div>
+
+              <div className="panel" style={{ textAlign: 'center' }}>
+                <img
+  src="/fortune-module.png"
+  alt="오늘의 모듈"
+  style={{
+    width: '100%',
+    height: '160px',
+    objectFit: 'contain',
+    marginBottom: '12px'
+  }}
+/>
+                <h2>오늘의 모듈</h2>
+                <p>오늘의 니케 모듈 운세는?</p>
+                <button
+                  className="gold-button"
+                  onClick={() => setPage('fortune-module')}
+                >
+                  모듈 운세 보기 →
+                </button>
+              </div>
+            </div>
+
+            <button
+              className="delete-button"
+              onClick={() => setPage('dashboard')}
+            >
+              ← 대시보드로 돌아가기
+            </button>
+          </section>
+        )}
+
+{page === 'fortune-draw' && (
+  <section className="page-content">
+    <span className="eyebrow">DAILY LUCKY DRAW</span>
+    <h1>🎁 오늘의 뽑기</h1>
+    <p>고양이 왕국이 준비한 오늘의 행운을 뽑아보세요!</p>
+
+    <div className="panel" style={{ textAlign: 'center', padding: '40px 20px' }}>
+      <div style={{ fontSize: '64px' }}>
+        {fortuneDraw ? '🎉' : '🎁'}
+      </div>
+
+      {fortuneDraw ? (
+        <>
+          <h2 style={{ fontSize: '36px', margin: '20px 0' }}>
+            {fortuneDraw.grade}
+          </h2>
+          <h3>{fortuneDraw.message}</h3>
+          <p>오늘의 운세는 이미 뽑았어요! 내일 다시 도전해 주세요 💕</p>
+        </>
+      ) : (
+        <>
+          <h2>오늘 나의 행운 등급은?</h2>
+          <p>두근두근! 어떤 등급이 나올까요?</p>
+          <button className="gold-button" onClick={drawDailyFortune}>
+            ✨ 행운 뽑기!
+          </button>
+        </>
+      )}
+    </div>
+
+    <button
+      className="delete-button"
+      onClick={() => setPage('fortune')}
+    >
+      ← 운세 메뉴로 돌아가기
+    </button>
+  </section>
+)}
+{page === 'fortune-module' && (
+  <section className="page-content">
+    <span className="eyebrow">DAILY MODULE FORTUNE</span>
+    <h1>⚙️ 오늘의 모듈</h1>
+    <p>오늘 나에게 찾아올 모듈 행운을 확인해 보세요!</p>
+
+    <div className="panel" style={{ textAlign: 'center', padding: '40px 20px' }}>
+      <div style={{ fontSize: '64px' }}>
+        {fortuneModule ? '✨' : '⚙️'}
+      </div>
+
+      {fortuneModule ? (
+        <>
+          <h2 style={{ fontSize: '36px', margin: '20px 0' }}>
+            {fortuneModule.grade}
+          </h2>
+          <h3>{fortuneModule.message}</h3>
+          <p>오늘의 모듈 운세는 이미 확인했어요! 내일 다시 도전해 주세요 💕</p>
+        </>
+      ) : (
+        <>
+          <h2>오늘 나의 모듈 등급은?</h2>
+          <p>두근두근! 어떤 등급이 나올까요?</p>
+          <button className="gold-button" onClick={drawDailyModule}>
+            ✨ 모듈 운세 확인!
+          </button>
+        </>
+      )}
+    </div>
+
+    <button
+      className="delete-button"
+      onClick={() => setPage('fortune')}
+    >
+      ← 운세 메뉴로 돌아가기
+    </button>
+  </section>
+)}
         {page === 'members' && (
           <section className="page-content">
             <span className="eyebrow">KINGDOM MEMBERS</span>
